@@ -1,0 +1,564 @@
+<!doctype html><html lang="nb"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Middagsterningen</title>
+<meta name="description" content="Finn middag etter tid, innsats og hva du har i kjøleskapet.">
+<meta name="theme-color" content="#2f5d50" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141c1a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Middag">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one column "kitchen ticket" — filters on top, the pick as a big ticket, then your own dishes + favourites */
+:root{
+  --bg:#eef1ee; --surface:#ffffff; --ink:#1d2a26; --muted:#5d6b66; --line:#d3dbd7;
+  --accent:#e0a31c; --accent-ink:#2a1e00; --pine:#2f5d50; --pine-soft:#dde9e4; --danger:#b4432f;
+  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141c1a; --surface:#1d2825; --ink:#e7eeeb; --muted:#9aaaa4; --line:#2f3d39;
+  --accent:#f0b73a; --accent-ink:#231800; --pine:#7fbfaa; --pine-soft:#24352f; --danger:#e57a64; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141c1a; --surface:#1d2825; --ink:#e7eeeb; --muted:#9aaaa4; --line:#2f3d39;
+  --accent:#f0b73a; --accent-ink:#231800; --pine:#7fbfaa; --pine-soft:#24352f; --danger:#e57a64; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding-inline:16px;padding-block:28px 56px;display:grid;gap:28px}
+header{display:grid;gap:6px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(2.1rem,7vw,3.2rem);line-height:1;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h1 span{color:var(--pine)}
+.lede{color:var(--muted);margin:0;max-width:60ch}
+h2{font-family:var(--display);font-weight:700;font-size:1.15rem;margin:0}
+.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+.filters{display:grid;gap:14px}
+.group{display:grid;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:var(--bg)}
+.chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.go{font-family:var(--display);font-weight:800;font-size:1.25rem;background:var(--accent);color:var(--accent-ink);border:0;border-radius:14px;padding:16px 22px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.go:hover{filter:brightness(1.05)}
+.go:active{transform:translateY(1px)}
+.die{width:24px;height:24px}
+.rolling .die{animation:spin .5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* the ticket */
+.ticket{background:var(--surface);border:1px solid var(--line);border-radius:4px;position:relative;padding:22px 22px 18px;display:grid;gap:14px}
+.ticket::before,.ticket::after{content:"";position:absolute;left:-1px;right:-1px;height:10px;
+  background:radial-gradient(circle at 6px 0,var(--bg) 5px,transparent 5.5px) 0 0/12px 10px repeat-x}
+.ticket::before{top:-1px}
+.ticket::after{bottom:-1px;transform:scaleY(-1)}
+.tickhead{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:.75rem;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:10px}
+.dish{font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,6vw,2.4rem);line-height:1.05;margin:0;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:.78rem;padding:3px 9px;border-radius:999px;background:var(--pine-soft);color:var(--pine);font-weight:600}
+.tag.season{background:var(--accent);color:var(--accent-ink)}
+.note{margin:0;max-width:60ch}
+.ing{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.92rem;color:var(--muted)}
+.ing li::before{content:"· ";color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;border-top:1px dashed var(--line);padding-top:12px}
+.btn{font:inherit;font-weight:600;font-size:.9rem;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--pine)}
+.btn.primary{background:var(--pine);border-color:var(--pine);color:var(--bg)}
+.empty{color:var(--muted);margin:0}
+.flash{animation:pop .35s ease-out}
+@keyframes pop{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+section.list{display:grid;gap:10px}
+.rows{display:grid;gap:0;border-top:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row span{min-width:0}
+.row > span:last-child{display:flex;align-items:center;flex-shrink:0}
+.row small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px 8px;border-radius:6px}
+.x:hover{color:var(--danger)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+form{display:grid;gap:10px;margin-top:12px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:480px){.fgrid{grid-template-columns:1fr}}
+label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.err{color:var(--danger);font-size:.85rem;margin:0}
+/* pantry */
+.pantry{display:grid;gap:12px;border-top:2px solid var(--ink);padding-top:18px}
+.pantry-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.linkbtn{background:none;border:0;color:var(--pine);font:inherit;font-weight:600;cursor:pointer;padding:4px 0;text-decoration:underline}
+.chip.have[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.p-add{display:flex;gap:8px}
+.p-add input{flex:1;min-width:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.p-results{display:grid;gap:20px;margin-top:6px}
+.weblinks{display:flex;flex-wrap:wrap;gap:8px}
+.weblinks a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;font-size:.9rem;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px}
+.weblinks a:hover{border-color:var(--pine)}
+.weblinks a::after{content:"↗";color:var(--muted)}
+.ai-row{display:flex;gap:8px;flex-wrap:wrap}
+.hint{margin:0;color:var(--muted);font-size:.88rem}
+.ai-cards{display:grid;gap:10px}
+.ai-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px;min-width:0}
+.ai-card h3{font-family:var(--display);font-weight:700;font-size:1.15rem;margin:0}
+.ai-card p{margin:0}
+.ai-card ol{margin:0;padding-left:1.2em;display:grid;gap:3px}
+.have-list{font-size:.88rem;color:var(--muted)}
+.have-list b{color:var(--pine);font-weight:600}
+.row .miss{display:block;font-size:.82rem;color:var(--muted)}
+.ing li.got{color:var(--pine);font-weight:600}
+.x.armed,.btn.armed{color:var(--danger);border-color:var(--danger);font-weight:700}
+.x.txt{font-size:.85rem;font-weight:600}
+.badge{font-size:.72rem;color:var(--pine);font-weight:600;margin-left:6px}
+@media (prefers-reduced-motion:reduce){.rolling .die,.flash{animation:none}}
+</style>
+
+<div class="wrap" lang="nb">
+  <header>
+    <div class="label" id="today">I kveld</div>
+    <h1>Middags<span>terningen</span></h1>
+    <p class="lede">Velg hva du orker, kast terningen, og lag det første som frister. Hopp over det som ikke passer.</p>
+  </header>
+
+  <section class="filters" aria-label="Filtre">
+    <div class="group"><div class="label">Tid jeg har</div><div class="chips" data-key="time"></div></div>
+    <div class="group"><div class="label">Innsats</div><div class="chips" data-key="effort"></div></div>
+    <div class="group"><div class="label">Hovedingrediens</div><div class="chips" data-key="main"></div></div>
+    <div class="group"><div class="label">Lyst på</div><div class="chips" data-key="mood"></div></div>
+  </section>
+
+  <button class="go" id="roll" type="button">
+    <svg class="die" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>
+    Kast for middag
+  </button>
+
+  <article class="ticket" id="ticket" aria-live="polite"></article>
+
+  <section class="pantry" aria-labelledby="pantryTitle">
+    <div class="pantry-head">
+      <h2 id="pantryTitle">Hva har du i kjøleskapet?</h2>
+      <button class="linkbtn" type="button" id="p-clear" hidden>Nullstill</button>
+    </div>
+    <p class="lede">Trykk på det du har, eller skriv inn noe som mangler i listen.</p>
+    <div class="chips" id="pantryChips"></div>
+    <form id="p-form" class="p-add">
+      <label for="p-input" class="sr">Legg til ingrediens</label>
+      <input id="p-input" placeholder="Legg til ingrediens, f.eks. squash" autocomplete="off">
+      <button class="btn" type="submit">Legg til</button>
+    </form>
+
+    <div id="p-results" class="p-results" hidden>
+      <div class="group">
+        <div class="label">Finn oppskrift på nett</div>
+        <div class="weblinks" id="p-links"></div>
+      </div>
+
+      <div class="group" id="p-ai-wrap" hidden>
+        <div class="label">Forslag fra Claude</div>
+        <div class="ai-row">
+          <button class="btn primary" type="button" id="p-ask">Foreslå retter med dette</button>
+          <button class="btn" type="button" id="p-stop" hidden>Stopp</button>
+        </div>
+        <p class="hint" id="p-ai-status"></p>
+        <div class="ai-cards" id="p-ai"></div>
+      </div>
+
+      <div class="group">
+        <div class="label">Fra rettene i appen</div>
+        <div class="rows" id="p-local"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="list">
+    <h2>Favoritter</h2>
+    <div class="rows" id="favs"></div>
+  </section>
+
+  <section class="list">
+    <h2>Dine egne retter</h2>
+    <div class="rows" id="mine"></div>
+    <details id="addBox">
+      <summary id="formTitle">Legg til en rett du lager</summary>
+      <form id="addForm" novalidate>
+        <label>Navn på retten<input id="f-name" required placeholder="f.eks. Mammas lapskaus"></label>
+        <div class="fgrid">
+          <label>Minutter<input id="f-time" type="number" min="5" max="600" value="30"></label>
+          <label>Innsats<select id="f-effort"><option value="1">Enkel</option><option value="2" selected>Litt jobb</option><option value="3">Prosjekt</option></select></label>
+          <label>Hovedingrediens<select id="f-main"><option value="meat">Kjøtt</option><option value="chicken">Kylling</option><option value="fish">Fisk</option><option value="veg">Vegetar</option></select></label>
+          <label>Stemning<select id="f-mood"><option value="comfort">Kos</option><option value="light">Lett</option><option value="spicy">Sterkt</option><option value="fresh">Friskt</option></select></label>
+        </div>
+        <label>Viktigste ingredienser (skill med komma)<input id="f-ing" placeholder="poteter, gulrot, pølser"></label>
+        <label>Notat (valgfritt)<input id="f-note" placeholder="f.eks. Best dagen etter"></label>
+        <p class="err" id="f-err" hidden></p>
+        <div class="actions" style="border:0;padding:0"><button class="btn primary" type="submit" id="f-submit">Legg til rett</button><button class="btn" type="button" id="f-cancel" hidden>Avbryt</button></div>
+      </form>
+    </details>
+  </section>
+
+  <section class="list">
+    <details id="allBox">
+      <summary>Alle retter (<span id="allCount">0</span>)</summary>
+      <p class="hint" style="margin-top:10px">Rediger eller slett hvilken som helst rett. Slettede standardretter kan hentes tilbake nederst.</p>
+      <div class="rows" id="allList" style="margin-top:10px"></div>
+      <div id="hiddenWrap" class="group" style="margin-top:16px" hidden>
+        <div class="label">Slettede standardretter</div>
+        <div class="rows" id="hiddenList"></div>
+      </div>
+    </details>
+  </section>
+</div>
+
+<script>
+const DISHES = [
+ {n:"Fredagstaco",t:30,e:1,m:"meat",mood:["comfort","spicy"],i:["kjøttdeig","tortillas","tacokrydder","agurk","mais","rømme"],note:"Den norske fredagsklassikeren. Sett alt på bordet og la alle bygge sin egen.",day:5},
+ {n:"Fårikål",t:150,e:1,m:"meat",mood:["comfort"],i:["fårikålkjøtt","hvitkål","hel sort pepper","poteter"],note:"Lag kjøtt og kål i lag, strø over pepper og la det småkoke. Lite jobb, mye venting.",season:[9,10]},
+ {n:"Kjøttkaker i brun saus",t:50,e:2,m:"meat",mood:["comfort"],i:["kjøttdeig","løk","poteter","brun saus","tyttebærsyltetøy"],note:"Server med kokte poteter, erter eller kålstuing, og tyttebær."},
+ {n:"Fiskesuppe",t:40,e:2,m:"fish",mood:["comfort"],i:["hvit fisk","laks","fløte","gulrot","purre","fiskekraft"],note:"Kremet fiskesuppe på vestlandsvis. Godt med ferskt brød."},
+ {n:"Ovnsbakt laks med poteter",t:30,e:1,m:"fish",mood:["light","fresh"],i:["laksefileter","småpoteter","sitron","dill","crème fraîche"],note:"Potetene inn først, laksen oppå de siste 12–15 minuttene."},
+ {n:"Fiskeburger",t:20,e:1,m:"fish",mood:["comfort","light"],i:["fiskeburgere","hamburgerbrød","remulade","salat","løk"],note:"Stek burgerne, rist brødet, ferdig."},
+ {n:"Pasta carbonara",t:20,e:1,m:"meat",mood:["comfort"],i:["spaghetti","bacon","egg","parmesan","sort pepper"],note:"Ta pannen av varmen før eggene går i, så de ikke blir eggerøre."},
+ {n:"Kyllingcurry",t:40,e:2,m:"chicken",mood:["spicy","comfort"],i:["kyllinglår","kokosmelk","currypasta","løk","ris"],note:"Lårfilet blir saftigere enn bryst. Server med ris og naan."},
+ {n:"Kylling og grønnsaker på brett",t:45,e:1,m:"chicken",mood:["light","fresh"],i:["kyllinglår","paprika","rødløk","søtpotet","paprikapulver"],note:"Alt på ett brett, 220 °C, bare én form å vaske."},
+ {n:"Stekt ris med kylling",t:20,e:1,m:"chicken",mood:["comfort"],i:["ris fra i går","kylling","egg","frosne erter","soyasaus","vårløk"],note:"Kald ris fra dagen før blir best stekt."},
+ {n:"Chili con carne",t:60,e:2,m:"meat",mood:["spicy","comfort"],i:["kjøttdeig","kidneybønner","hermetiske tomater","chili","spisskummen","ris"],note:"Gir rester til lunsj i morgen."},
+ {n:"Grønn thaicurry med grønnsaker",t:30,e:2,m:"veg",mood:["spicy","fresh"],i:["grønn currypasta","kokosmelk","brokkoli","paprika","tofu","jasminris"],note:"Ha i grønnsakene til slutt, så de beholder litt knas."},
+ {n:"Shakshuka",t:25,e:1,m:"veg",mood:["spicy","comfort"],i:["egg","hermetiske tomater","paprika","løk","spisskummen","brød"],note:"Knekk eggene ned i sausen og legg på lokk til hviten har stivnet."},
+ {n:"Halloumi-wraps",t:15,e:1,m:"veg",mood:["fresh","light"],i:["halloumi","tortillas","tomat","agurk","tzatziki"],note:"Stek halloumien gyllen på begge sider."},
+ {n:"Risotto med sopp",t:40,e:2,m:"veg",mood:["comfort"],i:["risottoris","sopp","løk","kraft","parmesan","smør"],note:"Rør hele tiden og tilsett kraften en øse om gangen."},
+ {n:"Linsesuppe",t:35,e:1,m:"veg",mood:["comfort","light"],i:["røde linser","gulrot","løk","spisskummen","hermetiske tomater"],note:"Kjør halvparten med stavmikser for en tykk og jevn suppe."},
+ {n:"Hjemmelaget pizza",t:90,e:3,m:"meat",mood:["comfort"],i:["hvetemel","gjær","tomatsaus","mozzarella","pepperoni"],note:"La deigen heve i en time, og stek så varmt ovnen klarer."},
+ {n:"Lasagne",t:90,e:3,m:"meat",mood:["comfort"],i:["kjøttdeig","lasagneplater","hermetiske tomater","hvit saus","ost"],note:"Et helgeprosjekt som gir middag to dager."},
+ {n:"Pulled pork-burger",t:240,e:2,m:"meat",mood:["comfort","spicy"],i:["svinenakke","BBQ-saus","hamburgerbrød","coleslaw"],note:"Lenge og lavt i ovnen. Selve jobben tar kort tid."},
+ {n:"Pasta med reker",t:20,e:1,m:"fish",mood:["fresh","spicy"],i:["reker","linguine","hvitløk","chili","sitron","persille"],note:"Rekene trenger bare to minutter. Ikke kok dem for lenge."},
+ {n:"Torsk med bacon og gulrot",t:35,e:2,m:"fish",mood:["comfort"],i:["torskeloin","bacon","gulrøtter","poteter","smør"],note:"En norsk klassiker. Sprøstekt bacon oppå fisken."},
+ {n:"Pokébowl",t:25,e:2,m:"fish",mood:["fresh","light"],i:["laks","sushiris","edamame","avokado","agurk","soyasaus"],note:"Skjær laksen i terninger og la den marinere mens risen koker."},
+ {n:"Omelett og salat",t:10,e:1,m:"veg",mood:["light"],i:["egg","ost","spinat","tomat","brød"],note:"For kvelder når ti minutter er alt du har."},
+ {n:"Cæsarsalat med kylling",t:25,e:1,m:"chicken",mood:["light","fresh"],i:["kyllingbryst","romanosalat","parmesan","krutonger","cæsardressing"],note:"Grill kyllingen og skjær den varm over salaten."},
+ {n:"Sterk nudelwok",t:20,e:1,m:"chicken",mood:["spicy"],i:["eggnudler","kylling","pak choi","chiliolje","soyasaus","hvitløk"],note:"Ha alt ferdig kuttet før woken settes på."},
+ {n:"Pølse i lompe",t:10,e:1,m:"meat",mood:["comfort"],i:["pølser","lomper","ketchup","sennep","sprøstekt løk"],note:"Null innsats, null skam."}
+];
+// favourites saved under the old English names keep working
+const RENAMED = {"Taco Friday":"Fredagstaco","Kjøttkaker med brun saus":"Kjøttkaker i brun saus","Oven salmon with potatoes":"Ovnsbakt laks med poteter","Chicken curry":"Kyllingcurry","Sheet-pan chicken & veg":"Kylling og grønnsaker på brett","Chicken fried rice":"Stekt ris med kylling","Thai green curry with veg":"Grønn thaicurry med grønnsaker","Halloumi wraps":"Halloumi-wraps","Mushroom risotto":"Risotto med sopp","Lentil soup":"Linsesuppe","Homemade pizza":"Hjemmelaget pizza","Pulled pork burgers":"Pulled pork-burger","Prawn pasta":"Pasta med reker","Cod with bacon & carrots":"Torsk med bacon og gulrot","Poke bowl":"Pokébowl","Omelette & salad":"Omelett og salat","Chicken Caesar salad":"Cæsarsalat med kylling","Spicy noodle stir-fry":"Sterk nudelwok"};
+const FILTERS = {
+  time:[["any","Alle"],["20","≤ 20 min"],["45","≤ 45 min"],["90","≤ 1½ t"]],
+  effort:[["any","Alle"],["1","Enkel"],["2","Litt jobb"],["3","Prosjekt"]],
+  main:[["any","Alle"],["meat","Kjøtt"],["chicken","Kylling"],["fish","Fisk"],["veg","Vegetar"]],
+  mood:[["any","Alle"],["comfort","Kos"],["light","Lett"],["spicy","Sterkt"],["fresh","Friskt"]]
+};
+const EFFORT = {1:"Enkel",2:"Litt jobb",3:"Prosjekt"};
+const MAIN = {meat:"Kjøtt",chicken:"Kylling",fish:"Fisk",veg:"Vegetar"};
+const MOOD = {comfort:"Kos",light:"Lett",spicy:"Sterkt",fresh:"Friskt"};
+const state = {time:"any",effort:"any",main:"any",mood:"any"};
+const skipped = new Set();
+let current = null, ticketNo = 1;
+
+const load = (k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save = (k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let favs = [...new Set(load("dd-favs",[]).map(n=>RENAMED[n]||n))];
+save("dd-favs",favs);
+let mine = load("dd-mine",[]);
+
+const now = new Date();
+const dateTxt = now.toLocaleDateString("nb-NO",{weekday:"long",day:"numeric",month:"long"});
+document.getElementById("today").textContent = dateTxt;
+
+function renderChips(){
+  document.querySelectorAll(".chips[data-key]").forEach(box=>{
+    const key = box.dataset.key;
+    box.innerHTML = "";
+    FILTERS[key].forEach(([v,l])=>{
+      const b = document.createElement("button");
+      b.type="button"; b.className="chip"; b.textContent=l;
+      b.setAttribute("aria-pressed", state[key]===v);
+      b.onclick=()=>{state[key]=v;renderChips()};
+      box.appendChild(b);
+    });
+  });
+}
+let hidden = load("dd-hidden",[]);
+const all = ()=>DISHES.filter(d=>!hidden.includes(d.n)).concat(mine);
+function matches(d){
+  if(state.time!=="any" && d.t>+state.time) return false;
+  if(state.effort!=="any" && d.e!==+state.effort) return false;
+  if(state.main!=="any" && d.m!==state.main) return false;
+  if(state.mood!=="any" && !d.mood.includes(state.mood)) return false;
+  return true;
+}
+const inSeason = d => d.season && d.season.includes(now.getMonth()+1);
+function pick(){
+  let pool = all().filter(d=>matches(d) && !skipped.has(d.n) && (!current || d.n!==current.n));
+  if(!pool.length) pool = all().filter(d=>matches(d) && (!current || d.n!==current.n));
+  if(!pool.length) return null;
+  // weight: in-season and today's dish come up a bit more often
+  const w = pool.map(d=>1 + (inSeason(d)?1.5:0) + (d.day===now.getDay()?2:0));
+  let r = Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<pool.length;i++){ if((r-=w[i])<=0) return pool[i]; }
+  return pool[pool.length-1];
+}
+const fmtTime = t => t<60 ? `${t} min` : `${Math.floor(t/60)} t${t%60?" "+t%60+" min":""}`;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderTicket(){
+  const el = document.getElementById("ticket");
+  if(!current){
+    el.innerHTML = `<div class="tickhead"><span>INGEN TREFF</span><span>—</span></div>
+      <p class="empty">Ingenting passer alle filtrene samtidig. Løsne på ett av dem og kast igjen.</p>`;
+    return;
+  }
+  const d = current, fav = favs.includes(d.n);
+  const tags = [`<span class="tag">${fmtTime(d.t)}</span>`,`<span class="tag">${EFFORT[d.e]}</span>`,`<span class="tag">${MAIN[d.m]}</span>`]
+    .concat(d.mood.map(m=>`<span class="tag">${MOOD[m]||m}</span>`));
+  if(inSeason(d)) tags.unshift(`<span class="tag season">I sesong</span>`);
+  if(d.day===now.getDay()) tags.unshift(`<span class="tag season">Det er fredag</span>`);
+  el.innerHTML = `
+    <div class="tickhead"><span>BONG #${String(ticketNo).padStart(3,"0")}</span><span>${d.fromBase?"ENDRET":d.own?"DIN RETT":"I KVELD"}</span></div>
+    <h2 class="dish">${esc(d.n)}</h2>
+    <div class="meta">${tags.join("")}</div>
+    ${d.note?`<p class="note">${esc(d.note)}</p>`:""}
+    ${d.i&&d.i.length?`<div class="label">Du trenger</div><ul class="ing">${d.i.map(x=>`<li class="${haveIt(x)?"got":""}">${esc(x)}${haveIt(x)?" ✓":""}</li>`).join("")}</ul>`:""}
+    <div class="actions">
+      <button class="btn primary" type="button" id="a-fav">${fav?"★ Lagret":"☆ Lagre som favoritt"}</button>
+      <button class="btn" type="button" id="a-skip">Ikke i kveld</button>
+      <button class="btn" type="button" id="a-again">Kast igjen</button>
+      <button class="btn" type="button" data-editn="${esc(d.n)}">✎ Rediger</button>
+      <button class="btn" type="button" data-deln="${esc(d.n)}" data-confirm="Bekreft sletting">Slett</button>
+    </div>`;
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  document.getElementById("a-fav").onclick=()=>{toggleFav(d.n)};
+  document.getElementById("a-skip").onclick=()=>{skipped.add(d.n);roll()};
+  document.getElementById("a-again").onclick=roll;
+}
+function toggleFav(n){
+  favs = favs.includes(n) ? favs.filter(x=>x!==n) : favs.concat(n);
+  save("dd-favs",favs); renderTicket(); renderLists();
+}
+function roll(){
+  const btn = document.getElementById("roll");
+  btn.classList.add("rolling");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(()=>{ btn.classList.remove("rolling"); current = pick(); ticketNo++; renderTicket(); }, reduce?0:450);
+}
+const rowBtns = d => `<button class="x" type="button" aria-label="Rediger ${esc(d.n)}" title="Rediger" data-editn="${esc(d.n)}">✎</button><button class="x" type="button" aria-label="Slett ${esc(d.n)}" title="Slett" data-deln="${esc(d.n)}" data-confirm="Slett?">✕</button>`;
+const nameLink = d => `<a href="#" data-show="${esc(d.n)}" style="color:inherit">${esc(d.n)}</a>`;
+function renderLists(){
+  const f = $("favs");
+  favs = favs.filter(n=>all().some(x=>x.n===n));
+  f.innerHTML = favs.length ? favs.map(n=>{
+    const d = all().find(x=>x.n===n);
+    return `<div class="row"><span>${nameLink(d)}</span><span><small>${fmtTime(d.t)}</small><button class="x" type="button" aria-label="Fjern ${esc(n)} fra favoritter" data-unfav="${esc(n)}">✕</button></span></div>`;
+  }).join("") : `<p class="empty" style="padding-top:10px">Trykk «Lagre som favoritt» på et forslag, så havner det her.</p>`;
+  $("mine").innerHTML = mine.length ? mine.map(d=>`<div class="row"><span>${nameLink(d)}</span><span><small>${fmtTime(d.t)} · ${MAIN[d.m]}</small>${rowBtns(d)}</span></div>`).join("")
+    : `<p class="empty" style="padding-top:10px">Legg til rettene du allerede kan lage, så blir de med i trekningen.</p>`;
+  const list = all().slice().sort((a,b)=>a.n.localeCompare(b.n,"nb"));
+  $("allCount").textContent = list.length;
+  $("allList").innerHTML = list.map(d=>`<div class="row"><span>${nameLink(d)}${d.fromBase?`<span class="badge">endret</span>`:d.own?`<span class="badge">egen</span>`:""}</span><span><small>${fmtTime(d.t)}</small>${d.fromBase?`<button class="x txt" type="button" title="Tilbake til originalen" data-reset="${esc(d.fromBase)}">↺</button>`:""}${rowBtns(d)}</span></div>`).join("");
+  const gone = hidden.filter(n=>!mine.some(m=>m.fromBase===n));
+  $("hiddenWrap").hidden = !gone.length;
+  $("hiddenList").innerHTML = gone.map(n=>`<div class="row"><span>${esc(n)}</span><button class="btn" type="button" data-restore="${esc(n)}">Hent tilbake</button></div>`).join("");
+}
+function deleteDish(name){
+  const i = mine.findIndex(d=>d.n===name);
+  if(i>=0){ mine.splice(i,1); save("dd-mine",mine); }
+  else if(DISHES.some(d=>d.n===name) && !hidden.includes(name)){ hidden.push(name); save("dd-hidden",hidden); }
+  if(editingName===name){ stopEdit(); $("addBox").open=false; }
+  favs = favs.filter(n=>n!==name); save("dd-favs",favs);
+  renderLists();
+  if(current && current.n===name){ current = pick(); ticketNo++; renderTicket(); }
+  if(have.size) renderLocalMatches();
+}
+function restoreBase(name){
+  const i = mine.findIndex(d=>d.fromBase===name);
+  if(i>=0){ if(editingName===mine[i].n){ stopEdit(); $("addBox").open=false; } mine.splice(i,1); save("dd-mine",mine); }
+  hidden = hidden.filter(n=>n!==name); save("dd-hidden",hidden);
+  renderLists(); if(have.size) renderLocalMatches();
+  current = DISHES.find(d=>d.n===name); ticketNo++; renderTicket();
+}
+document.addEventListener("click",e=>{
+  const t = e.target.closest("[data-show],[data-unfav],[data-deln],[data-editn],[data-restore],[data-reset]"); if(!t) return;
+  e.preventDefault();
+  const ds = t.dataset;
+  if(ds.editn){ startEdit(ds.editn); return; }
+  if(ds.deln){
+    if(ds.armed!=="1"){
+      ds.armed="1"; ds.orig=t.textContent; t.textContent=ds.confirm||"Slett?"; t.classList.add("armed");
+      setTimeout(()=>{ if(t.isConnected && ds.armed==="1"){ ds.armed=""; t.textContent=ds.orig; t.classList.remove("armed"); } },3500);
+      return;
+    }
+    deleteDish(ds.deln); return;
+  }
+  if(ds.restore){ restoreBase(ds.restore); return; }
+  if(ds.reset){ restoreBase(ds.reset); return; }
+  if(ds.show){ current = all().find(x=>x.n===ds.show)||current; ticketNo++; renderTicket(); $("ticket").scrollIntoView({behavior:"smooth",block:"center"}); }
+  if(ds.unfav){ toggleFav(ds.unfav); }
+});
+let editingName = null;
+function $(id){ return document.getElementById(id); }
+function startEdit(name){
+  const d = all().find(x=>x.n===name); if(!d) return;
+  editingName = name;
+  $("f-name").value=d.n; $("f-time").value=d.t; $("f-effort").value=d.e; $("f-main").value=d.m;
+  $("f-mood").value=(d.mood&&d.mood[0])||"comfort"; $("f-ing").value=(d.i||[]).join(", "); $("f-note").value=d.note||"";
+  $("formTitle").textContent=`Rediger «${d.n}»`; $("f-submit").textContent="Lagre endringer"; $("f-cancel").hidden=false;
+  $("f-err").hidden=true; $("addBox").open=true;
+  $("addBox").scrollIntoView({behavior:"smooth",block:"center"}); $("f-name").focus({preventScroll:true});
+}
+function stopEdit(){
+  editingName=null; $("addForm").reset();
+  $("formTitle").textContent="Legg til en rett du lager"; $("f-submit").textContent="Legg til rett"; $("f-cancel").hidden=true; $("f-err").hidden=true;
+}
+$("f-cancel").onclick=()=>{ stopEdit(); $("addBox").open=false; };
+$("addForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name = $("f-name").value.trim();
+  const err = $("f-err");
+  if(!name){ err.textContent="Gi retten et navn først."; err.hidden=false; return; }
+  const old = editingName!==null ? all().find(x=>x.n===editingName) : null;
+  if(all().some(d=>d!==old && d.n.toLowerCase()===name.toLowerCase())){ err.textContent="Du har allerede en rett med det navnet."; err.hidden=false; return; }
+  err.hidden=true;
+  const d = {n:name,t:Math.max(5,+$("f-time").value||30),e:+$("f-effort").value,
+    m:$("f-main").value,mood:[$("f-mood").value],
+    i:$("f-ing").value.split(",").map(s=>s.trim()).filter(Boolean),own:true};
+  const note=$("f-note").value.trim(); if(note) d.note=note;
+  if(old){
+    // keep extra moods, weekday and season from the original when the form doesn't change them
+    if(old.mood && old.mood[0]===d.mood[0]) d.mood=old.mood.slice();
+    if(old.day) d.day=old.day; if(old.season) d.season=old.season;
+    const mi = mine.indexOf(old);
+    if(mi>=0){ if(old.fromBase) d.fromBase=old.fromBase; mine[mi]=d; }
+    else { d.fromBase=old.n; hidden.push(old.n); save("dd-hidden",hidden); mine.push(d); }
+    if(old.n!==d.n && favs.includes(old.n)){ favs=favs.map(n=>n===old.n?d.n:n); save("dd-favs",favs); }
+    stopEdit(); $("addBox").open=false;
+  } else {
+    mine.push(d); e.target.reset();
+  }
+  save("dd-mine",mine); renderLists(); if(have.size) renderLocalMatches();
+  current=d; ticketNo++; renderTicket();
+});
+document.getElementById("roll").onclick=roll;
+
+/* ---------- Hva har du i kjøleskapet? ---------- */
+const BASE_PANTRY = ["kylling","kjøttdeig","laks","torsk","reker","bacon","pølser","egg","tofu",
+  "poteter","ris","pasta","nudler","tortillas","løk","hvitløk","gulrot","paprika","brokkoli",
+  "tomat","hermetiske tomater","spinat","sopp","ost","fløte","rømme","kokosmelk","sitron"];
+let pantryExtra = load("dd-pantry-extra",[]);
+let have = new Set(load("dd-pantry",[]));
+const norm = s => String(s).toLowerCase().trim();
+function haveIt(ing){
+  const x = norm(ing);
+  for(const h of have){ if(x.includes(h) || h.includes(x)) return true; }
+  return false;
+}
+function savePantry(){ save("dd-pantry",[...have]); save("dd-pantry-extra",pantryExtra); }
+function renderPantry(){
+  const box = $("pantryChips"); box.innerHTML = "";
+  BASE_PANTRY.concat(pantryExtra).forEach(name=>{
+    const b = document.createElement("button");
+    b.type="button"; b.className="chip have"; b.textContent=name;
+    b.setAttribute("aria-pressed", have.has(name));
+    b.onclick=()=>{ have.has(name)?have.delete(name):have.add(name); savePantry(); renderPantry(); };
+    box.appendChild(b);
+  });
+  $("p-clear").hidden = !have.size;
+  $("p-results").hidden = !have.size;
+  if(have.size){ renderWebLinks(); renderLocalMatches(); }
+  if(current) renderTicket();
+}
+$("p-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const v = norm($("p-input").value);
+  if(!v) return;
+  if(!BASE_PANTRY.includes(v) && !pantryExtra.includes(v)) pantryExtra.push(v);
+  have.add(v); $("p-input").value=""; savePantry(); renderPantry();
+});
+$("p-clear").onclick=()=>{ have.clear(); pantryExtra=[]; savePantry(); $("p-ai").innerHTML=""; $("p-ai-status").textContent=""; renderPantry(); };
+
+const g = q => "https://www.google.com/search?q="+encodeURIComponent(q);
+function renderWebLinks(){
+  const list = [...have].join(" ");
+  const sites = [["Google","oppskrift "+list],["Matprat","oppskrift "+list+" site:matprat.no"],
+    ["TINE","oppskrift "+list+" site:tine.no"],["Godt.no","oppskrift "+list+" site:godt.no"],["Trinesmatblogg","oppskrift "+list+" site:trinesmatblogg.no"]];
+  $("p-links").innerHTML = sites.map(([n,q])=>`<a href="${g(q)}" target="_blank" rel="noopener">${n}</a>`).join("");
+}
+function renderLocalMatches(){
+  const scored = all().map(d=>{
+    const ing = d.i||[]; const got = ing.filter(haveIt);
+    return {d, got, miss: ing.filter(x=>!haveIt(x)), score: got.length/(ing.length||1)};
+  }).filter(r=>r.got.length).sort((a,b)=>b.got.length-a.got.length || b.score-a.score).slice(0,6);
+  $("p-local").innerHTML = scored.length ? scored.map(r=>`
+    <div class="row"><span><a href="#" data-show="${esc(r.d.n)}" style="color:inherit">${esc(r.d.n)}</a>
+      <span class="miss">${r.miss.length?"Mangler: "+r.miss.map(esc).join(", "):"Du har alt!"}</span></span>
+      <small>${r.got.length} av ${r.d.i.length}</small></div>`).join("")
+    : `<p class="empty" style="padding-top:10px">Ingen av rettene i appen bruker dette. Prøv lenkene over for å finne oppskrifter på nett.</p>`;
+}
+
+let sample = null, aiCtl = null;
+(async()=>{
+  try{ sample = await (window.claude?.use?.("sample") ?? null); }catch(e){ sample = null; }
+  $("p-ai-wrap").hidden = !sample;
+})();
+$("p-stop").onclick=()=>aiCtl?.abort();
+$("p-ask").onclick=async()=>{
+  if(!sample || !have.size) return;
+  aiCtl = new AbortController();
+  $("p-ask").disabled=true; $("p-stop").hidden=false;
+  $("p-ai-status").textContent="Tenker…"; $("p-ai").innerHTML="";
+  const prompt = `Du er en hjelpsom norsk hjemmekokk. Jeg har disse ingrediensene: ${[...have].join(", ")}.
+Foreslå 3 middagsretter jeg kan lage med mest mulig av dette. Anta at jeg har salt, pepper, olje, smør, mel og vanlige krydder.
+Svar KUN med en JSON-liste på bokmål, slik:
+[{"navn":"Kremet kyllingpasta","tid":25,"kort":"Én setning om retten.","bruker":["kylling","pasta"],"mangler":["parmesan"],"steg":["Kok pastaen.","Stek kyllingen …"]}]
+"tid" er minutter. "mangler" er bare ting jeg må kjøpe (tom liste hvis ingenting). Maks 6 korte steg per rett.`;
+  try{
+    const res = await sample.json(prompt,{signal:aiCtl.signal});
+    const recipes = (Array.isArray(res)?res:[]).filter(r=>r && r.navn).slice(0,3);
+    if(!recipes.length) throw {code:"invalid_json"};
+    $("p-ai-status").textContent="Forslagene er laget av Claude. Søk dem opp for en ferdig oppskrift med mengder.";
+    $("p-ai").innerHTML = recipes.map((r,k)=>`
+      <div class="ai-card">
+        <h3>${esc(r.navn)}</h3>
+        <div class="meta"><span class="tag">${esc(fmtTime(+r.tid||30))}</span>${(r.mangler||[]).length?`<span class="tag">Må kjøpe: ${(r.mangler||[]).map(esc).join(", ")}</span>`:`<span class="tag season">Du har alt</span>`}</div>
+        ${r.kort?`<p>${esc(r.kort)}</p>`:""}
+        ${(r.bruker||[]).length?`<div class="have-list">Bruker: <b>${r.bruker.map(esc).join(", ")}</b></div>`:""}
+        ${(r.steg||[]).length?`<ol>${r.steg.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:""}
+        <div class="actions">
+          <a class="btn primary" style="text-decoration:none" href="${g("oppskrift "+r.navn)}" target="_blank" rel="noopener">Søk opp oppskrift ↗</a>
+          <button class="btn" type="button" data-keep="${k}">Lagre som egen rett</button>
+        </div>
+      </div>`).join("");
+    $("p-ai").querySelectorAll("[data-keep]").forEach(btn=>btn.onclick=()=>{
+      const r = recipes[+btn.dataset.keep];
+      if(all().some(d=>norm(d.n)===norm(r.navn))){ btn.textContent="Finnes allerede"; btn.disabled=true; return; }
+      const d = {n:String(r.navn),t:Math.max(5,+r.tid||30),e:(+r.tid||30)>60?2:1,m:guessMain([...(r.bruker||[]),r.navn].join(" ")),
+        mood:["comfort"],i:[...(r.bruker||[]),...(r.mangler||[])].map(String),note:r.kort?String(r.kort):undefined,own:true};
+      mine.push(d); save("dd-mine",mine); renderLists(); btn.textContent="✓ Lagret"; btn.disabled=true;
+    });
+  }catch(e){
+    const msg = {cancelled:"",not_granted:"Du har ikke gitt appen lov til å spørre Claude.",sampling_disabled:"Claude er ikke tilgjengelig for denne kontoen.",
+      rate_limited:"For mange forespørsler akkurat nå. Prøv igjen om litt.",session_expired:"Logg inn på Claude på nytt og prøv igjen.",
+      invalid_json:"Svaret kom i feil format. Trykk på knappen for å prøve igjen."}[e&&e.code];
+    $("p-ai-status").textContent = msg ?? "Noe gikk galt. Prøv igjen.";
+    if(e && ["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e.code)) $("p-ai-wrap").hidden=true;
+  }finally{
+    $("p-ask").disabled=false; $("p-stop").hidden=true;
+  }
+};
+function guessMain(s){
+  s=norm(s);
+  if(/kylling/.test(s)) return "chicken";
+  if(/laks|torsk|reke|fisk|sei|tunfisk|makrell/.test(s)) return "fish";
+  if(/kjøtt|bacon|pølse|svin|biff|lam|skinke/.test(s)) return "meat";
+  return "veg";
+}
+
+renderChips(); renderLists(); renderPantry();
+current = pick(); renderTicket();
+</script>
+
+<script>
+if("serviceWorker" in navigator){ addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
+</script>
+</body></html>
